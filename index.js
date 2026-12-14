@@ -99,14 +99,23 @@ export function apply(ctx, rawConfig) {
   let queue = Promise.resolve();
 
   let savedGitSslBackend;
+  let savedGitConfigParams;
   let gitSslOverridden = false;
 
   function applyGitSslBackend(shouldEnable) {
     if (process.platform !== 'win32') return;
     if (shouldEnable) {
-      if (!gitSslOverridden && !process.env.GIT_SSL_BACKEND) {
+      if (!gitSslOverridden) {
         savedGitSslBackend = process.env.GIT_SSL_BACKEND;
-        process.env.GIT_SSL_BACKEND = 'schannel';
+        savedGitConfigParams = process.env.GIT_CONFIG_PARAMETERS;
+        if (!process.env.GIT_SSL_BACKEND) {
+          process.env.GIT_SSL_BACKEND = 'schannel';
+        }
+        if (!String(process.env.GIT_CONFIG_PARAMETERS || '').includes('http.sslBackend')) {
+          process.env.GIT_CONFIG_PARAMETERS = savedGitConfigParams
+            ? `${savedGitConfigParams} 'http.sslBackend=schannel'`
+            : "'http.sslBackend=schannel'";
+        }
         gitSslOverridden = true;
       }
     } else if (gitSslOverridden) {
@@ -114,6 +123,11 @@ export function apply(ctx, rawConfig) {
         delete process.env.GIT_SSL_BACKEND;
       } else {
         process.env.GIT_SSL_BACKEND = savedGitSslBackend;
+      }
+      if (savedGitConfigParams === undefined) {
+        delete process.env.GIT_CONFIG_PARAMETERS;
+      } else {
+        process.env.GIT_CONFIG_PARAMETERS = savedGitConfigParams;
       }
       gitSslOverridden = false;
     }
@@ -250,7 +264,9 @@ export function apply(ctx, rawConfig) {
               text: formatProxyStatus(config, {
                 systemProxy: lastSystemProxy,
                 effective: lastEffective,
-                gitSchannelActive: process.env.GIT_SSL_BACKEND === 'schannel',
+                gitSchannelActive:
+                  process.env.GIT_SSL_BACKEND === 'schannel' ||
+                  String(process.env.GIT_CONFIG_PARAMETERS || '').includes('http.sslBackend=schannel'),
               }),
             };
           }
@@ -263,7 +279,9 @@ export function apply(ctx, rawConfig) {
               text: `已完成系统代理同步。\n\n${formatProxyStatus(config, {
                 systemProxy: lastSystemProxy,
                 effective: lastEffective,
-                gitSchannelActive: process.env.GIT_SSL_BACKEND === 'schannel',
+                gitSchannelActive:
+                  process.env.GIT_SSL_BACKEND === 'schannel' ||
+                  String(process.env.GIT_CONFIG_PARAMETERS || '').includes('http.sslBackend=schannel'),
               })}`,
             };
           }
