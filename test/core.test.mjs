@@ -8,6 +8,7 @@ import {
   normalizeProxyUrl,
   parseProxyCommandArgs,
   parseWindowsRegOutput,
+  toLaunchEnvMap,
 } from '../core.js';
 
 test('normalizeConfig pre-populates official DSH direct bypass domains', () => {
@@ -105,6 +106,11 @@ test('buildEffectiveProxyEnv resolves auto, manual, and off modes cleanly', () =
   const offState = buildEffectiveProxyEnv(normalizeConfig({ mode: 'off' }), sys);
   assert.equal(offState.active, false);
   assert.equal(offState.source, 'off');
+
+  const envMap = toLaunchEnvMap(autoActive.env);
+  assert.ok(envMap instanceof Map);
+  assert.equal(envMap.get('HTTPS_PROXY')?.value, 'http://127.0.0.1:2080');
+  assert.equal(toLaunchEnvMap({}).size, 0);
 });
 
 test('parseProxyCommandArgs parses all supported subcommands', () => {

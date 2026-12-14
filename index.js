@@ -11,6 +11,7 @@ import {
   normalizeConfig,
   parseProxyCommandArgs,
   parseWindowsRegOutput,
+  toLaunchEnvMap,
 } from './core.js';
 
 const execFileAsync = promisify(execFile);
@@ -155,7 +156,7 @@ export function apply(ctx, rawConfig) {
     }
 
     if (next.active) {
-      currentDispose = await installProxyFromEnvironment(next.env, (msg) => {
+      currentDispose = await installProxyFromEnvironment(toLaunchEnvMap(next.env), (msg) => {
         ctx.logger?.warn?.(`system-proxy: ${msg}`);
       });
       ctx.logger?.info?.(

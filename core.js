@@ -145,6 +145,16 @@ function mergeNoProxy(lists) {
   return merged;
 }
 
+export function toLaunchEnvMap(envObj = {}) {
+  const map = new Map();
+  for (const [key, val] of Object.entries(envObj)) {
+    if (typeof val === 'string' && val.trim() !== '') {
+      map.set(key, { value: val });
+    }
+  }
+  return map;
+}
+
 export function buildEffectiveProxyEnv(config, systemProxy) {
   if (config.mode === 'off') {
     return {

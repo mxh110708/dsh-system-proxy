@@ -1,6 +1,6 @@
 {
   "name": "@mxh110708/dsh-system-proxy",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Auto-sync Windows system proxy (or manual HTTP/HTTPS proxy) for DeepSeek Harness (DSH)",
   "type": "module",
   "main": "./index.js",
