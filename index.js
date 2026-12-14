@@ -22,30 +22,51 @@ export const Config = z.object({
   mode: z
     .union(['auto', 'manual', 'off'])
     .default('auto')
+    .volatile()
     .description('代理模式: auto=自动读取 Windows 系统代理，manual=手动指定，off=关闭'),
   proxyUrl: z
     .string()
     .default('')
+    .volatile()
     .description('手动代理地址（manual 模式使用，例如 http://127.0.0.1:2080）'),
   bypassEnabled: z
     .boolean()
     .default(true)
+    .volatile()
     .description('启用直连白名单（关闭后除本机回环外全部流量走代理，已配置的域名列表会保留）'),
   noProxy: z
     .array(z.string())
     .default([...DEFAULT_NO_PROXY])
+    .volatile()
     .description('直连白名单域名（默认预置 deepseek.com、deepseeksvc.com、npmmirror.com，本机回环由 DSH 自动直连）'),
   pollIntervalSec: z
     .natural()
     .min(0)
     .max(3600)
     .default(30)
+    .volatile()
     .description('auto 模式下定时检测系统代理变化的间隔秒数（0 表示仅启动和手动 /proxy sync 时检测）'),
   windowsGitSchannel: z
     .boolean()
     .default(true)
+    .volatile()
     .description('Windows 下走代理时自动设置 GIT_SSL_BACKEND=schannel，避免 Git 报 OpenSSL 证书错误'),
 });
+
+function unwrap(val) {
+  return val && typeof val.get === 'function' ? val.get() : val;
+}
+
+function readLiveConfig(raw = {}) {
+  return normalizeConfig({
+    mode: unwrap(raw.mode),
+    proxyUrl: unwrap(raw.proxyUrl),
+    bypassEnabled: unwrap(raw.bypassEnabled),
+    noProxy: unwrap(raw.noProxy),
+    pollIntervalSec: unwrap(raw.pollIntervalSec),
+    windowsGitSchannel: unwrap(raw.windowsGitSchannel),
+  });
+}
 
 async function detectSystemProxy(logger) {
   if (process.platform !== 'win32') {
@@ -67,12 +88,13 @@ async function detectSystemProxy(logger) {
 }
 
 export function apply(ctx, rawConfig) {
-  let config = normalizeConfig(rawConfig);
+  let config = readLiveConfig(rawConfig);
   let currentDispose = null;
   let currentSignature = null;
   let lastSystemProxy = null;
   let lastEffective = null;
   let disposed = false;
+  let timer = null;
   let queue = Promise.resolve();
 
   let savedGitSslBackend;
@@ -93,6 +115,19 @@ export function apply(ctx, rawConfig) {
         process.env.GIT_SSL_BACKEND = savedGitSslBackend;
       }
       gitSslOverridden = false;
+    }
+  }
+
+  function restartTimer() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    if (!disposed && config.mode === 'auto' && config.pollIntervalSec > 0) {
+      timer = setInterval(() => {
+        void syncProxy();
+      }, config.pollIntervalSec * 1000);
+      timer.unref?.();
     }
   }
 
@@ -147,6 +182,7 @@ export function apply(ctx, rawConfig) {
 
   async function persistPatch(patch) {
     config = normalizeConfig({ ...config, ...patch });
+    restartTimer();
     await syncProxy({ force: true });
     const entry = ctx.fiber?.entry;
     const editor = ctx.get('configEditor');
@@ -160,18 +196,21 @@ export function apply(ctx, rawConfig) {
     return { persisted: true };
   }
 
-  ctx.effect(() => {
+  ctx.on('loader/volatile-update', () => {
+    config = readLiveConfig(rawConfig);
+    restartTimer();
     void syncProxy({ force: true });
-    let timer = null;
-    if (config.mode === 'auto' && config.pollIntervalSec > 0) {
-      timer = setInterval(() => {
-        void syncProxy();
-      }, config.pollIntervalSec * 1000);
-      timer.unref?.();
-    }
+  });
+
+  ctx.effect(() => {
+    restartTimer();
+    void syncProxy({ force: true });
     return () => {
       disposed = true;
-      if (timer) clearInterval(timer);
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
       if (currentDispose) {
         try {
           currentDispose();
