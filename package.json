@@ -1,0 +1,32 @@
+{
+  "name": "@mxh110708/dsh-system-proxy",
+  "version": "1.0.0",
+  "description": "Auto-sync Windows system proxy (or manual HTTP/HTTPS proxy) for DeepSeek Harness (DSH)",
+  "type": "module",
+  "main": "./index.js",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./core": "./core.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "core.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/core.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

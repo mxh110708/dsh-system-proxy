@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "系统代理与自定义代理",
+    "description": "自动读取并复用 Windows 当前系统代理，也支持手动指定 HTTP/HTTPS 代理，预置 DeepSeek 与国内镜像直连白名单，并提供 /proxy 命令。",
+    "detail": "docs/DETAIL.md"
+  }
+}

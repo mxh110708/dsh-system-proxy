@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "System & Manual Proxy",
+    "description": "Auto-syncs Windows system proxy or uses a manual HTTP/HTTPS proxy for DeepSeek Harness, with pre-configured DSH direct bypass domains and a /proxy command.",
+    "detail": "docs/DETAIL.md"
+  }
+}

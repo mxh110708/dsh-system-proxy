@@ -1,0 +1,3 @@
+- insert:
+    - id: system-proxy
+      name: '@mxh110708/dsh-system-proxy'
