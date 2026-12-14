@@ -9,6 +9,7 @@ const VALID_MODES = new Set(['auto', 'manual', 'off']);
 export function normalizeConfig(raw = {}) {
   const mode = VALID_MODES.has(raw.mode) ? raw.mode : 'auto';
   const proxyUrl = typeof raw.proxyUrl === 'string' ? raw.proxyUrl.trim() : '';
+  const bypassEnabled = raw.bypassEnabled !== undefined ? Boolean(raw.bypassEnabled) : true;
   const noProxy = Array.isArray(raw.noProxy)
     ? [...new Set(raw.noProxy.map((x) => String(x).trim()).filter(Boolean))]
     : [...DEFAULT_NO_PROXY];
@@ -21,6 +22,7 @@ export function normalizeConfig(raw = {}) {
   return {
     mode,
     proxyUrl,
+    bypassEnabled,
     noProxy,
     pollIntervalSec,
     windowsGitSchannel,
@@ -170,7 +172,7 @@ export function buildEffectiveProxyEnv(config, systemProxy) {
         signature: `manual-invalid:${checked.error}`,
       };
     }
-    const noProxy = mergeNoProxy([config.noProxy]);
+    const noProxy = config.bypassEnabled ? mergeNoProxy([config.noProxy]) : [];
     const env = {
       HTTP_PROXY: checked.url,
       HTTPS_PROXY: checked.url,
@@ -183,7 +185,7 @@ export function buildEffectiveProxyEnv(config, systemProxy) {
       httpsProxy: checked.url,
       noProxy,
       env,
-      signature: `manual|${checked.url}|${noProxy.join(',')}`,
+      signature: `manual|${checked.url}|${config.bypassEnabled ? '1' : '0'}|${noProxy.join(',')}`,
     };
   }
 
@@ -202,7 +204,7 @@ export function buildEffectiveProxyEnv(config, systemProxy) {
 
   const httpProxy = systemProxy.httpProxy;
   const httpsProxy = systemProxy.httpsProxy ?? systemProxy.httpProxy;
-  const noProxy = mergeNoProxy([systemProxy.noProxy, config.noProxy]);
+  const noProxy = config.bypassEnabled ? mergeNoProxy([systemProxy.noProxy, config.noProxy]) : [];
   const env = {
     ...(httpProxy ? { HTTP_PROXY: httpProxy } : {}),
     ...(httpsProxy ? { HTTPS_PROXY: httpsProxy } : {}),
@@ -216,7 +218,7 @@ export function buildEffectiveProxyEnv(config, systemProxy) {
     httpsProxy,
     noProxy,
     env,
-    signature: `auto|${httpProxy ?? ''}|${httpsProxy ?? ''}|${noProxy.join(',')}`,
+    signature: `auto|${httpProxy ?? ''}|${httpsProxy ?? ''}|${config.bypassEnabled ? '1' : '0'}|${noProxy.join(',')}`,
   };
 }
 
@@ -250,6 +252,12 @@ export function parseProxyCommandArgs(rawInput) {
       };
     }
     const sub = parts[1].toLowerCase();
+    if (parts.length === 2 && (sub === 'on' || sub === 'enable')) {
+      return { action: 'noproxy-toggle', bypassEnabled: true };
+    }
+    if (parts.length === 2 && (sub === 'off' || sub === 'disable')) {
+      return { action: 'noproxy-toggle', bypassEnabled: false };
+    }
     if (sub === 'reset' || sub === 'default') {
       return { action: 'noproxy-reset' };
     }
@@ -295,6 +303,7 @@ export function formatProxyHelp() {
     '  /proxy auto                           自动读取 Windows 系统代理并立即同步',
     '  /proxy manual http://127.0.0.1:2080   手动指定代理地址（也可直接 /proxy http://127.0.0.1:2080）',
     '  /proxy sync                           立即重新检测并同步系统代理',
+    '  /proxy noproxy on | off               启用或关闭直连白名单（关闭后保留列表，除回环外全走代理）',
     '  /proxy noproxy add example.com        追加直连域名（也支持 noproxy reset 恢复预置 / noproxy none 清空）',
     '  /proxy off                            关闭代理并恢复直连',
   ].join('\n');
@@ -317,7 +326,7 @@ export function formatProxyStatus(config, state = {}) {
     lines.push(`系统代理检测: ${sysDesc}`);
   }
   lines.push(
-    `额外直连域名: ${config.noProxy.length > 0 ? config.noProxy.join(', ') : '无（仍保留本机回环直连）'}`,
+    `直连白名单: ${config.bypassEnabled ? '已启用' : '已关闭（除本机回环外全走代理）'} — 已保存域名: ${config.noProxy.length > 0 ? config.noProxy.join(', ') : '无'}`,
   );
   if (config.mode === 'auto') {
     lines.push(

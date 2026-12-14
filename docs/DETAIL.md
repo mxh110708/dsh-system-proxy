@@ -16,6 +16,7 @@
 
 - `mode`：`auto`（默认，自动读取 Windows 系统代理）/ `manual`（手动指定）/ `off`（关闭）
 - `proxyUrl`：`manual` 模式下的代理地址（例如 `http://127.0.0.1:2080`）
+- `bypassEnabled`：是否启用直连白名单（默认 `true`；关闭后除本机回环外全部流量走代理，已保存的白名单列表不会丢失）
 - `noProxy`：直连白名单域名列表（默认已预置上述 DSH 常用域名）
 - `pollIntervalSec`：`auto` 模式下检测系统代理变化的周期（默认 `30` 秒，`0` 表示仅启动和 `/proxy sync` 时检测）
 - `windowsGitSchannel`：Windows 走代理时自动启用 `GIT_SSL_BACKEND=schannel`（默认 `true`），避免 Git 报 OpenSSL 证书错误
@@ -26,6 +27,7 @@
 - `/proxy auto`：切换为自动跟随系统代理并立即同步
 - `/proxy manual http://127.0.0.1:2080`（或直接 `/proxy http://127.0.0.1:2080`）：切换为手动代理
 - `/proxy sync`：立即重新检测并同步系统代理
+- `/proxy noproxy on` / `off`（或 `/proxy bypass on` / `off`）：启用或关闭直连白名单（保留已保存列表）
 - `/proxy noproxy add example.com`：追加直连域名
 - `/proxy noproxy reset`：恢复预置直连白名单
 - `/proxy noproxy none`：清空额外直连白名单

@@ -13,6 +13,7 @@ import {
 test('normalizeConfig pre-populates official DSH direct bypass domains', () => {
   const cfg = normalizeConfig({});
   assert.equal(cfg.mode, 'auto');
+  assert.equal(cfg.bypassEnabled, true);
   assert.deepEqual(cfg.noProxy, ['deepseek.com', 'deepseeksvc.com', 'npmmirror.com']);
   assert.equal(cfg.pollIntervalSec, 30);
   assert.equal(cfg.windowsGitSchannel, true);
@@ -89,6 +90,18 @@ test('buildEffectiveProxyEnv resolves auto, manual, and off modes cleanly', () =
   assert.equal(manualOk.env.HTTPS_PROXY, 'http://127.0.0.1:7890');
   assert.equal(manualOk.env.NO_PROXY, DEFAULT_NO_PROXY.join(','));
 
+  const autoBypassOff = buildEffectiveProxyEnv(normalizeConfig({ bypassEnabled: false }), sys);
+  assert.equal(autoBypassOff.active, true);
+  assert.deepEqual(autoBypassOff.noProxy, []);
+  assert.equal(autoBypassOff.env.NO_PROXY, undefined);
+
+  const manualBypassOff = buildEffectiveProxyEnv(
+    normalizeConfig({ mode: 'manual', proxyUrl: '127.0.0.1:7890', bypassEnabled: false }),
+    sys,
+  );
+  assert.equal(manualBypassOff.active, true);
+  assert.equal(manualBypassOff.env.NO_PROXY, undefined);
+
   const offState = buildEffectiveProxyEnv(normalizeConfig({ mode: 'off' }), sys);
   assert.equal(offState.active, false);
   assert.equal(offState.source, 'off');
@@ -106,6 +119,18 @@ test('parseProxyCommandArgs parses all supported subcommands', () => {
   assert.deepEqual(parseProxyCommandArgs('http://127.0.0.1:2080'), {
     action: 'manual',
     proxyUrl: 'http://127.0.0.1:2080',
+  });
+  assert.deepEqual(parseProxyCommandArgs('noproxy on'), {
+    action: 'noproxy-toggle',
+    bypassEnabled: true,
+  });
+  assert.deepEqual(parseProxyCommandArgs('noproxy off'), {
+    action: 'noproxy-toggle',
+    bypassEnabled: false,
+  });
+  assert.deepEqual(parseProxyCommandArgs('bypass off'), {
+    action: 'noproxy-toggle',
+    bypassEnabled: false,
   });
   assert.deepEqual(parseProxyCommandArgs('noproxy add example.com,foo.cn'), {
     action: 'noproxy-add',

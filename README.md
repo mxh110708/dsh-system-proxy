@@ -7,7 +7,7 @@
 - **零第三方依赖、无构建脚本**：纯 ESM JavaScript，仅调用 DSH 内置的 `@deepseek-ai/dsh-http-proxy` / `@deepseek-ai/schemastery` / `@deepseek-ai/dsh-brand`。
 - **自动跟随 Windows 系统代理（`auto` 模式，默认）**：通过 Windows 注册表实时读取 `ProxyEnable` / `ProxyServer` / `ProxyOverride`，不硬编码端口，支持后台定时同步（默认每 30 秒）和 `/proxy sync` 立即同步。
 - **支持手动指定代理（`manual` 模式）**：可在插件面板或 `/proxy http://127.0.0.1:2080` 中自由指定。
-- **预置 DSH 常用服务直连白名单**：默认直连 `deepseek.com`（覆盖 `api` / `platform` / `harness` / `chat`）、`deepseeksvc.com`、`npmmirror.com`（DSH 中国大陆镜像源），以及 DSH 自动直连的本机回环地址。
+- **可选直连白名单（默认开启，可一键开关）**：预置 `deepseek.com`（覆盖 `api` / `platform` / `harness` / `chat`）、`deepseeksvc.com`、`npmmirror.com`（DSH 中国大陆镜像源）；可通过 `bypassEnabled` 开关或 `/proxy noproxy on | off` 随时启用或关闭，关闭时保留已保存的域名列表。
 - **Windows Git 证书自动适配**：走代理时自动设置 `GIT_SSL_BACKEND=schannel`，避免 `git ls-remote` / `git clone` 报 OpenSSL 根证书校验失败。
 - **可逆清理**：关闭或卸载插件后自动恢复原始 `undici` dispatcher 与环境变量。
 
@@ -25,6 +25,7 @@
 /proxy auto                           # 自动读取 Windows 系统代理
 /proxy manual http://127.0.0.1:2080   # 手动指定代理（也可 /proxy http://127.0.0.1:2080）
 /proxy sync                           # 立即重新检测系统代理
+/proxy noproxy on | off               # 启用或关闭直连白名单（保留已保存列表）
 /proxy noproxy add example.com        # 追加直连域名
 /proxy noproxy reset                  # 恢复预置直连白名单
 /proxy noproxy none                   # 清空额外直连白名单

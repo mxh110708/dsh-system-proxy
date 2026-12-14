@@ -27,10 +27,14 @@ export const Config = z.object({
     .string()
     .default('')
     .description('手动代理地址（manual 模式使用，例如 http://127.0.0.1:2080）'),
+  bypassEnabled: z
+    .boolean()
+    .default(true)
+    .description('启用直连白名单（关闭后除本机回环外全部流量走代理，已配置的域名列表会保留）'),
   noProxy: z
     .array(z.string())
     .default([...DEFAULT_NO_PROXY])
-    .description('额外直连白名单域名（默认预置 deepseek.com、deepseeksvc.com、npmmirror.com，本机回环由 DSH 自动直连）'),
+    .description('直连白名单域名（默认预置 deepseek.com、deepseeksvc.com、npmmirror.com，本机回环由 DSH 自动直连）'),
   pollIntervalSec: z
     .natural()
     .min(0)
@@ -229,12 +233,20 @@ export function apply(ctx, rawConfig) {
             patch = { mode: parsed.mode };
           } else if (parsed.action === 'manual') {
             patch = { mode: 'manual', proxyUrl: parsed.proxyUrl };
+          } else if (parsed.action === 'noproxy-toggle') {
+            patch = { bypassEnabled: parsed.bypassEnabled };
           } else if (parsed.action === 'noproxy') {
-            patch = { noProxy: parsed.noProxy };
+            patch =
+              parsed.noProxy.length > 0
+                ? { bypassEnabled: true, noProxy: parsed.noProxy }
+                : { noProxy: [] };
           } else if (parsed.action === 'noproxy-add') {
-            patch = { noProxy: [...new Set([...config.noProxy, ...parsed.noProxy])] };
+            patch = {
+              bypassEnabled: true,
+              noProxy: [...new Set([...config.noProxy, ...parsed.noProxy])],
+            };
           } else if (parsed.action === 'noproxy-reset') {
-            patch = { noProxy: [...DEFAULT_NO_PROXY] };
+            patch = { bypassEnabled: true, noProxy: [...DEFAULT_NO_PROXY] };
           }
 
           const { persisted } = await persistPatch(patch);
